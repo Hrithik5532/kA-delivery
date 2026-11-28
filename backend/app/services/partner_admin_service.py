@@ -4,16 +4,16 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.delivery import Delivery
 from app.models.delivery_issue import DeliveryIssue
-from app.models.enums import ACTIVE_ORDER_STATUSES, DeliveryIssueStatus, DeliveryStatus, OrderStatus
+from app.models.enums import ACTIVE_ORDER_STATUSES, DeliveryIssueStatus, DeliveryStatus
 from app.models.mess import Mess
 from app.models.order import Order
 from app.models.rider_document import RiderDocument
-from app.models.user import RiderProfile, User
+from app.models.user import User
 from app.services import audit_service, tracking_service
 
 

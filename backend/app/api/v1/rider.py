@@ -15,7 +15,6 @@ from app.models.enums import (
     BatchStatus,
     DeliveryStatus,
     OfferStatus,
-    OrderStatus,
 )
 from app.models.mess import Mess
 from app.models.order import Order

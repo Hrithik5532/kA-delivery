@@ -8,11 +8,11 @@ export interface RoadDirectionsResult {
 
 interface OsrmRouteResponse {
   code: string;
-  routes?: Array<{
+  routes?: {
     distance: number;
     duration: number;
-    geometry?: { coordinates?: Array<[number, number]> };
-  }>;
+    geometry?: { coordinates?: [number, number][] };
+  }[];
 }
 
 /** Free road routing fallback (OpenStreetMap / OSRM). No API key required. */

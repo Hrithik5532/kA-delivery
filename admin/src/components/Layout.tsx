@@ -11,7 +11,7 @@ import {
   IconShifts,
   IconTracking,
   IconVerification,
-  IconWithdrawals,
+  IconSalary,
 } from '@/components/NavIcons';
 
 const NAV = [
@@ -21,7 +21,7 @@ const NAV = [
   { to: '/operations', label: 'Live Tracking', Icon: IconTracking },
   { to: '/shift-slots', label: 'Shift Slots', Icon: IconShifts },
   { to: '/verification', label: 'Partner Verification', Icon: IconVerification },
-  { to: '/salary', label: 'Salary', Icon: IconWithdrawals },
+  { to: '/salary', label: 'Salary', Icon: IconSalary },
   { to: '/settings', label: 'Settings', Icon: IconSettings },
 ];
 

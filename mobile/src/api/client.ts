@@ -9,16 +9,9 @@ import type { DeliveryHistoryResponse, HistoryPeriod, HistoryStatus,
   DeliveryHandover,
   DeliveryPhotoResult,
   VerifyOtpResult,
-  WalletDetails,
-  WalletTransactionsResponse,
-  WalletTxnFilter,
-  WalletWithdrawResult,
   PickupDetail,
   DeliveryIssue,
-  CashoutResult,
-  EarningsDetailResponse,
   EarningsResponse,
-  OtpRequestResponse,
   Offer,
   RiderSalary,
   RiderSlots,
@@ -312,7 +305,7 @@ export const api = {
   },
   directions: (originLat: number, originLng: number, destLat: number, destLng: number) =>
     request<{
-      points: Array<{ lat: number; lng: number }>;
+      points: { lat: number; lng: number }[];
       distance_meters: number | null;
       duration_seconds: number | null;
       source: string;

@@ -73,12 +73,13 @@ export function IconEarnings(props: IconProps) {
   );
 }
 
-export function IconWithdrawals(props: IconProps) {
+export function IconSalary(props: IconProps) {
   return (
     <Base {...props}>
-      <path d="M12 3v12" />
-      <path d="M8 11l4 4 4-4" />
-      <path d="M4 17h16" />
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 9v.01" />
+      <path d="M18 15v.01" />
     </Base>
   );
 }

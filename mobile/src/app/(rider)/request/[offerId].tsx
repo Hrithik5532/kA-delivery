@@ -32,15 +32,16 @@ export default function DeliveryRequest() {
   }, [offerId]);
 
   const firstStop = offer?.stops?.[0];
-  const messPoint = offer?.mess_lat != null && offer?.mess_lng != null
-    ? { lat: offer.mess_lat, lng: offer.mess_lng }
-    : null;
+  const messPoint = useMemo(
+    () => (offer?.mess_lat != null && offer?.mess_lng != null ? { lat: offer.mess_lat, lng: offer.mess_lng } : null),
+    [offer],
+  );
   const dropPoint = useMemo(() => {
     if (firstStop?.address_lat != null && firstStop?.address_lng != null) {
       return { lat: firstStop.address_lat, lng: firstStop.address_lng };
     }
     return null;
-  }, [firstStop?.address_lat, firstStop?.address_lng]);
+  }, [firstStop]);
   const riderPoint = useRiderPosition();
 
   const { route: toPickupRoute, distanceKm: directionsPickupKm } = useDirectionsRoute(

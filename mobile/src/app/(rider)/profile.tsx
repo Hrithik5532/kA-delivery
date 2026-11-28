@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { api, ApiError } from '@/api/client';
-import type { RiderProfileDetail, WalletDetails } from '@/api/types';
+import type { RiderProfileDetail } from '@/api/types';
 import { useAuth } from '@/auth/auth-context';
 import { ErrorState } from '@/components/ErrorState';
 import { useFeedback } from '@/components/FeedbackProvider';
@@ -15,9 +14,8 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { useTabBarHeight } from '@/hooks/useTabBarStyle';
-import { colors, money, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
-const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 const LANGUAGE_OPTIONS = ['English', 'English / ಕನ್ನಡ', 'हिन्दी', 'English / Hindi'] as const;
 
 function SectionTitle({ children }: { children: string }) {

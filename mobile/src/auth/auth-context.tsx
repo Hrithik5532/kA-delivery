@@ -48,6 +48,8 @@ interface AuthContextValue extends AuthState {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+type RegisterRiderBody = Parameters<typeof api.registerRider>[0];
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({
     token: null,
@@ -120,11 +122,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [state.token]);
 
+  // Fallback approval check while a rider session is still "loading". The
+  // state update happens after the awaited request (never synchronously).
+  const needsApproval = !!state.token && state.role === 'rider' && state.approvalStatus === null && state.approvalLoading;
   useEffect(() => {
-    if (state.token && state.role === 'rider' && state.approvalStatus === null && state.approvalLoading) {
-      void refreshSession(state.token);
-    }
-  }, [state.token, state.role, state.approvalStatus, state.approvalLoading, refreshSession]);
+    if (!needsApproval || !state.token) return;
+    let cancelled = false;
+    const token = state.token;
+    void (async () => {
+      await Promise.resolve();
+      if (!cancelled) await refreshSession(token);
+    })();
+    return () => { cancelled = true; };
+  }, [needsApproval, state.token, refreshSession]);
 
   const persist = useCallback(async (t: Token) => {
     setAuthToken(t.access_token);
@@ -163,12 +173,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loginRiderOtp = useCallback(
-    async (phone: string, code: string) => persist(await api.verifyRiderOtp(phone, code)),
+    async (phone: string, code: string) => {
+      const token = await api.verifyRiderOtp(phone, code);
+      await persist(token);
+    },
     [persist]
   );
 
   const registerRider = useCallback(
-    async (body: Parameters<typeof api.registerRider>[0]) => persist(await api.registerRider(body)),
+    async (body: RegisterRiderBody) => {
+      const token = await api.registerRider(body);
+      await persist(token);
+    },
     [persist]
   );
 

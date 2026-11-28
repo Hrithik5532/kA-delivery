@@ -175,9 +175,6 @@ export interface DeliveryStop {
   helper_text?: string;
 }
 
-
-
-
 export interface PickupChecklistItem {
   key: string;
   name: string;
@@ -294,7 +291,7 @@ export interface DeliveryCompletion {
   distance_km: number;
   payout: PayoutBreakdown;
   pending_stops: number;
-  route_timeline?: Array<{ kind: string; title: string; subtitle: string }>;
+  route_timeline?: { kind: string; title: string; subtitle: string }[];
 }
 
 export interface Batch {
@@ -327,110 +324,6 @@ export interface EarningsResponse {
   }[];
 }
 
-
-export interface EarningsBucket {
-  key: string;
-  label: string;
-  short: string;
-  amount_cents: number;
-  trips: number;
-  is_today: boolean;
-}
-
-export interface EarningsDetailResponse {
-  view: 'weekly' | 'daily';
-  summary: EarningsResponse['summary'];
-  weekly: {
-    range_label: string;
-    total_cents: number;
-    pct_change: number;
-    trips: number;
-    online_minutes: number;
-    online_label: string;
-    avg_per_delivery_cents: number;
-    buckets: EarningsBucket[];
-    peak: EarningsBucket | null;
-  };
-  daily: {
-    total_cents: number;
-    trips: number;
-    online_minutes: number;
-    online_label: string;
-    buckets: EarningsBucket[];
-  };
-  payout: {
-    cycle_label: string;
-    cycle_subtitle: string;
-    next_date_label: string;
-    amount_cents: number;
-    bank_name: string;
-    bank_account_masked: string;
-    bank_verified: boolean;
-    cashout_fee_cents: number;
-  };
-  incentives: {
-    id: number;
-    incentive_type: string;
-    title: string;
-    subtitle: string;
-    target_value: number;
-    current_value: number;
-    bonus_cents: number;
-    status: string;
-    progress_pct: number;
-    trips_remaining: number;
-    ends_at: string | null;
-  }[];
-  recent_daily: {
-    key: string;
-    title: string;
-    badge: string;
-    subtitle: string;
-    amount_cents: number;
-    trips: number;
-    online_label: string;
-    tip_cents: number;
-    tag: string | null;
-    icon: string;
-  }[];
-  active_incentive_count: number;
-}
-
-export interface CashoutResult {
-  ok: boolean;
-  amount_cents: number;
-  fee_cents: number;
-  message: string;
-}
-
-export interface Hotspot {
-  mess_id: number;
-  mess_name: string;
-  lat: number;
-  lng: number;
-  demand_level: string;
-  multiplier: number;
-  open_batches: number;
-}
-
-export interface IncentiveQuest {
-  title: string;
-  target_deliveries: number;
-  completed_deliveries: number;
-  bonus_cents: number;
-  ends_at: string;
-}
-
-export interface DashboardQuest {
-  title: string;
-  bonus_cents: number;
-  progress_pct: number;
-  completed_deliveries: number;
-  target_deliveries: number;
-  remaining: number;
-  ends_label: string;
-}
-
 export interface LastCompleted {
   mess_name: string;
   ticket_ref: string;
@@ -440,97 +333,10 @@ export interface LastCompleted {
   completed_ago_label: string;
 }
 
-export interface SurgeHotspot {
-  title: string;
-  subtitle: string;
-  multiplier: number;
-  distance_km: number;
-  lat: number;
-  lng: number;
-  map_label: string;
-}
-
 export interface RiderDashboard {
-  hotspots: Hotspot[];
-  incentive_quest: IncentiveQuest;
-  quest?: DashboardQuest | null;
   today_deliveries: number;
   today_earnings_cents: number;
-  earnings_pct_vs_yesterday?: number;
-  online_hours_label?: string;
-  tips_cents?: number;
   last_completed?: LastCompleted | null;
-  surge_hotspot?: SurgeHotspot | null;
-}
-
-
-
-export type WalletTxnFilter = 'all' | 'withdrawals' | 'earnings' | 'incentives';
-
-export interface WalletPayoutAccount {
-  id: string;
-  type: string;
-  label: string;
-  account_masked: string;
-  holder_name: string;
-  verified: boolean;
-  is_primary: boolean;
-  eta_label: string;
-  icon: string;
-}
-
-export interface WalletDetails {
-  total_balance_cents: number;
-  locked_balance_cents: number;
-  available_balance_cents: number;
-  instant_payout_active: boolean;
-  updated_label: string;
-  bank: {
-    bank_name: string;
-    account_masked: string;
-    verified: boolean;
-    label: string;
-  };
-  processing_withdrawal: {
-    amount_cents: number;
-    reference_number: string;
-    bank_label: string;
-    eta_label: string;
-    status: string;
-  } | null;
-  quick_amounts_cents: number[];
-  cashout_fee_cents: number;
-  payout_accounts: WalletPayoutAccount[];
-  min_withdraw_cents: number;
-}
-
-export interface WalletTransaction {
-  id: number;
-  txn_type: string;
-  icon: string;
-  title: string;
-  subtitle: string;
-  amount_cents: number;
-  status: string;
-  status_label: string;
-  reference_number: string;
-  time_label: string;
-  order_id: number | null;
-}
-
-export interface WalletTransactionsResponse {
-  filter: WalletTxnFilter;
-  count: number;
-  items: WalletTransaction[];
-}
-
-export interface WalletWithdrawResult {
-  ok: boolean;
-  amount_cents: number;
-  fee_cents: number;
-  reference_number: string;
-  message: string;
-  eta_label: string;
 }
 
 export type HistoryPeriod = 'today' | 'yesterday' | 'this_week' | 'this_month' | 'all';
@@ -616,12 +422,6 @@ export interface SupportHelp {
   ongoing_tickets: SupportTicket[];
   active_ticket_count: number;
 }
-
-export interface OtpRequestResponse {
-  sent: boolean;
-  dev_code?: string | null;
-}
-
 
 export interface RiderProfileDetail {
   id: number;

@@ -18,7 +18,7 @@ from app.models.rider_document import RiderDocument
 from app.models.user import RiderProfile, User
 from app.models.delivery import Delivery, DeliveryBatch
 from app.models.delivery_issue import DeliveryIssue
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from app.models.enums import (
     ACTIVE_ORDER_STATUSES,
@@ -26,7 +26,6 @@ from app.models.enums import (
     DeliveryIssueStatus,
     DeliveryStatus,
     OrderStatus,
-    PayoutStatus,
 )
 from app.models.mess import Mess
 from app.models.order import Order
@@ -35,7 +34,6 @@ from app.schemas.admin import (
     PartnerLoginCodeOut,
     FleetLeaderOut,
     ActiveDeliveryOut,
-    AdminDeliveryRow,
     AssignOrderRequest,
     AuditEventOut,
     CandidateRiderOut,
