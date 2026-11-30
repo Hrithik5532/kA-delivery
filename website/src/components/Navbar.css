@@ -1,0 +1,30 @@
+.nav { position: fixed; inset: 0 0 auto; z-index: 50; transition: background .3s, box-shadow .3s, backdrop-filter .3s; }
+.nav--scrolled { background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 1px 0 var(--line); }
+.nav__inner { display: flex; align-items: center; gap: 24px; height: 72px; }
+.nav__brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.nav__brand img { border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); }
+.nav__brand b { color: var(--chili); font-weight: 700; margin-left: 3px; }
+.nav__links { display: flex; gap: 4px; margin-left: auto; }
+.nav__links a { text-decoration: none; font-weight: 600; font-size: 15px; color: var(--ink-soft); padding: 8px 14px; border-radius: 999px; transition: color .2s, background .2s; }
+.nav__links a:hover { color: var(--ink); background: var(--paper-2); }
+.nav__mobile-only { display: none; }
+.nav__actions { display: flex; align-items: center; gap: 8px; }
+.nav__icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--card); }
+.nav__icon:hover { border-color: var(--ink-faint); }
+.nav__burger { display: none; }
+
+@media (max-width: 960px) {
+  .nav__burger { display: grid; }
+  .nav__cta { display: none; }
+  .nav__actions { margin-left: auto; }
+  .nav__links {
+    position: fixed; inset: 72px 0 0; flex-direction: column; gap: 4px; padding: 24px 20px;
+    background: var(--paper); margin: 0; transform: translateY(-8px); opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s;
+  }
+  .nav__links a { font-family: var(--font-display); font-size: 28px; font-weight: 600; color: var(--ink); padding: 12px 4px; border-radius: 0; border-bottom: 1px solid var(--line); }
+  .nav__links a:hover { background: none; }
+  .nav__mobile-only { display: block; }
+  .nav--open { background: var(--paper); }
+  .nav--open .nav__links { opacity: 1; transform: none; pointer-events: auto; }
+}

@@ -1,0 +1,43 @@
+.about { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-bottom: clamp(72px, 10vw, 120px); }
+.about__copy .shead { margin-bottom: 24px; }
+.about__ticks { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.about__ticks li { display: flex; gap: 8px; align-items: center; font-weight: 700; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.about__ticks svg { color: var(--leaf); }
+.about__cards { display: grid; gap: 14px; }
+.about__card { display: flex; gap: 18px; padding: 24px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); }
+.about__card:nth-child(2) { margin-left: 36px; }
+.about__icon { flex: none; width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; background: var(--chili-tint); color: var(--chili); }
+.about__card h3 { font-size: 21px; margin-bottom: 4px; }
+.about__card p { color: var(--ink-soft); font-size: 15px; }
+
+.team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.member { border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; }
+.member__photo { aspect-ratio: 4 / 3.4; overflow: hidden; background: var(--paper-2); }
+.member__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: grayscale(.4); transition: filter .4s, transform .6s; }
+.member:hover .member__photo img { filter: none; transform: scale(1.04); }
+.member__body { padding: 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.member h3 { font-size: 22px; }
+.member__role { font-size: 13px; font-weight: 800; color: var(--chili); text-transform: uppercase; letter-spacing: .06em; }
+.member p { color: var(--ink-soft); font-size: 14.5px; flex: 1; }
+.member__skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.member__skills .chip { font-size: 11.5px; }
+.member--lead { grid-column: 1 / -1; flex-direction: row; background: var(--night); color: var(--on-dark); border: 0; }
+.member--lead .member__photo { flex: 0 0 38%; aspect-ratio: auto; min-height: 300px; }
+.member--lead .member__photo img { filter: none; }
+.member--lead .member__body { padding: clamp(24px, 4vw, 48px); justify-content: center; }
+.member--lead h3 { font-size: clamp(30px, 3.4vw, 42px); }
+.member--lead .member__role { color: #f6bb45; }
+.member--lead p { color: rgba(248,241,230,.78); font-size: 17px; flex: 0; font-family: var(--font-display); font-style: italic; }
+.member--lead .chip { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); color: var(--on-dark); }
+
+@media (max-width: 900px) {
+  .about { grid-template-columns: 1fr; gap: 32px; }
+  .about__card:nth-child(2) { margin-left: 0; }
+  .team { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 620px) {
+  .team { grid-template-columns: 1fr; }
+  .member--lead { flex-direction: column; }
+  .member--lead .member__photo { min-height: 0; aspect-ratio: 1; }
+  .about__ticks { grid-template-columns: 1fr; }
+}
