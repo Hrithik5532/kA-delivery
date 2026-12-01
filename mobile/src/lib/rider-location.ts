@@ -79,7 +79,6 @@ export function useRiderLocationBroadcast(active: boolean) {
       void start();
     } else {
       stop();
-      setStatus('idle');
     }
 
     return () => {
@@ -88,5 +87,5 @@ export function useRiderLocationBroadcast(active: boolean) {
     };
   }, [active]);
 
-  return { status, lastError };
+  return { status: active ? status : ('idle' as LocationStatus), lastError: active ? lastError : null };
 }

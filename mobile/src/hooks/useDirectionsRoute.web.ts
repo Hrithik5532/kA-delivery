@@ -23,13 +23,7 @@ export function useDirectionsRoute(
   const [source, setSource] = useState<DirectionsResult['source']>('idle');
 
   useEffect(() => {
-    if (!enabled || !origin || !destination) {
-      setRoute([]);
-      setDistanceKm(null);
-      setDurationMinutes(null);
-      setSource('idle');
-      return;
-    }
+    if (!enabled || !origin || !destination) return;
 
     let cancelled = false;
 
@@ -89,5 +83,9 @@ export function useDirectionsRoute(
     };
   }, [enabled, origin?.lat, origin?.lng, destination?.lat, destination?.lng]);
 
+  // Inactive: report an idle result rather than resetting state in the effect.
+  if (!enabled || !origin || !destination) {
+    return { route: [], distanceKm: null, durationMinutes: null, source: 'idle' };
+  }
   return { route, distanceKm, durationMinutes, source };
 }

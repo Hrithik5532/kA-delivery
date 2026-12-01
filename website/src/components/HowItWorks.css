@@ -1,0 +1,32 @@
+.how { display: grid; grid-template-columns: 1.15fr .85fr; gap: 64px; align-items: center; }
+.how ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; position: relative; }
+.how ol::before { content: ""; position: absolute; left: 27px; top: 28px; bottom: 28px; width: 2px; background: repeating-linear-gradient(var(--line) 0 6px, transparent 6px 12px); }
+.how li { display: flex; gap: 22px; padding: 16px 0; position: relative; }
+.how__num {
+  flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 1.5px solid var(--line);
+  font-family: var(--font-display); font-weight: 800; font-size: 18px; color: var(--chili); position: relative; transition: background .3s, color .3s;
+}
+.how li:hover .how__num { background: var(--chili); color: #fff; border-color: var(--chili); }
+.how li h3 { font-size: 22px; margin: 4px 0 6px; }
+.how li p { color: var(--ink-soft); }
+
+.how__device { display: grid; justify-items: center; gap: 18px; }
+.how__phone {
+  position: relative; width: 280px; aspect-ratio: 9 / 18.5; padding: 10px; border-radius: 42px; background: #15110c;
+  box-shadow: var(--shadow-lg), 0 0 0 8px color-mix(in srgb, var(--turmeric) 22%, transparent);
+}
+.how__phone img { position: absolute; inset: 10px; width: calc(100% - 20px); height: calc(100% - 20px); object-fit: cover; object-position: top; border-radius: 32px; opacity: 0; transform: scale(1.03); transition: opacity .6s, transform .6s; }
+.how__phone img.is-active { opacity: 1; transform: none; }
+.how__caption { text-align: center; min-height: 52px; }
+.how__caption strong { display: block; font-family: var(--font-display); font-size: 20px; }
+.how__caption span { color: var(--ink-soft); font-size: 14.5px; }
+.how__controls { display: flex; align-items: center; gap: 14px; }
+.how__controls > button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; }
+.how__dots { display: flex; gap: 6px; }
+.how__dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: var(--line); transition: width .3s, background .3s; }
+.how__dots button[aria-current="true"] { width: 26px; background: var(--chili); }
+
+@media (max-width: 900px) {
+  .how { grid-template-columns: 1fr; gap: 40px; }
+  .how__phone { width: 240px; }
+}

@@ -13,6 +13,10 @@ export type LocationStatus =
   | 'tracking'
   | 'error';
 
+function geolocationSupported() {
+  return typeof navigator !== 'undefined' && !!navigator.geolocation;
+}
+
 export function useRiderLocationBroadcast(active: boolean) {
   const [status, setStatus] = useState<LocationStatus>('idle');
   const [lastError, setLastError] = useState<string | null>(null);
@@ -29,18 +33,12 @@ export function useRiderLocationBroadcast(active: boolean) {
 
     if (!active) {
       stop();
-      setStatus('idle');
       return stop;
     }
 
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setStatus('error');
-      setLastError('Geolocation is not available in this browser');
-      return stop;
-    }
+    if (!geolocationSupported()) return stop;
 
     let cancelled = false;
-    setStatus('requesting');
 
     const send = (coords: GeolocationCoordinates) => {
       if (!Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)) return;
@@ -74,19 +72,29 @@ export function useRiderLocationBroadcast(active: boolean) {
           else setStatus('error');
           setLastError(err.message || 'Could not read location');
         },
-        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+        // Desktop browsers have no GPS; forcing fresh high-accuracy fixes
+        // (maximumAge:0) makes getCurrentPosition time out. Allow a recent
+        // cached fix and network-based accuracy so web tracking is reliable.
+        { enableHighAccuracy: false, timeout: 27000, maximumAge: 15000 },
       );
     };
 
     tick();
     timerRef.current = setInterval(tick, config.locationIntervalMs);
-    setStatus('tracking');
 
     return () => {
       cancelled = true;
       stop();
+      // Next activation starts fresh ("requesting" until the first fix).
+      setStatus('idle');
+      setLastError(null);
     };
   }, [active]);
 
-  return { status, lastError };
+  if (!active) return { status: 'idle' as LocationStatus, lastError: null };
+  if (!geolocationSupported()) {
+    return { status: 'error' as LocationStatus, lastError: 'Geolocation is not available in this browser' };
+  }
+  // Active but no fix/answer yet: we are asking the browser for a position.
+  return { status: status === 'idle' ? 'requesting' : status, lastError };
 }

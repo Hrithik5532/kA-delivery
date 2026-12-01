@@ -1,0 +1,28 @@
+.contact { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: start; }
+.contact__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.contact__list li { display: flex; gap: 16px; align-items: flex-start; padding: 18px; border-radius: var(--radius-sm); background: var(--card); border: 1px solid var(--line); }
+.contact__list li > span { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--chili-tint); color: var(--chili); }
+.contact__list small { display: block; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); }
+.contact__list a { text-decoration: none; font-weight: 700; word-break: break-word; }
+.contact__list a:hover { color: var(--chili); }
+
+.contact__panel { padding: clamp(22px, 3.5vw, 36px); border-radius: calc(var(--radius) + 6px); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-md); }
+.contact__seg { width: 100%; margin-bottom: 24px; background: var(--paper-2); }
+.contact__seg button { flex: 1; }
+.contact__form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; animation: menuIn .35s ease; }
+.contact__form .full { grid-column: 1 / -1; }
+.contact__form label { display: grid; gap: 6px; }
+.contact__form label > span { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.contact__form input, .contact__form textarea {
+  width: 100%; padding: 13px 15px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--paper);
+  font: inherit; color: var(--ink); transition: border-color .2s, box-shadow .2s; resize: vertical;
+}
+.contact__form input:focus, .contact__form textarea:focus { outline: none; border-color: var(--chili); box-shadow: 0 0 0 4px var(--chili-tint); }
+.contact__form .btn { margin-top: 6px; }
+.contact__done { text-align: center; padding: 20px 4px; animation: menuIn .35s ease; }
+.contact__done-icon { width: 68px; height: 68px; margin: 0 auto 18px; border-radius: 50%; display: grid; place-items: center; background: var(--leaf); color: #fff; }
+.contact__done h3 { font-size: 26px; margin-bottom: 10px; }
+.contact__done p { color: var(--ink-soft); margin-bottom: 24px; }
+.contact__done-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+@media (max-width: 900px) { .contact { grid-template-columns: 1fr; gap: 8px; } }
+@media (max-width: 520px) { .contact__form { grid-template-columns: 1fr; } }

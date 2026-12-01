@@ -29,12 +29,10 @@ export function RiderLiveLocation({ children }: { children?: ReactNode }) {
   // True once background updates are actually running, so we don't also post
   // from the foreground interval (avoids double-posting every tick).
   const [backgroundActive, setBackgroundActive] = useState(false);
+  const isOnline = !!token && isApproved && online;
 
   useEffect(() => {
-    if (!token || !isApproved) {
-      setOnline(false);
-      return;
-    }
+    if (!token || !isApproved) return;
 
     let cancelled = false;
     const refresh = async () => {
@@ -57,22 +55,22 @@ export function RiderLiveLocation({ children }: { children?: ReactNode }) {
   // Start/stop battery-friendly background tracking as the partner goes on/offline.
   useEffect(() => {
     let cancelled = false;
-    if (online && isApproved) {
+    if (isOnline) {
       void startRiderBackgroundLocation().then((ok) => {
         if (!cancelled) setBackgroundActive(ok);
       });
     } else {
-      setBackgroundActive(false);
       void stopRiderBackgroundLocation();
     }
     return () => {
       cancelled = true;
     };
-  }, [online, isApproved]);
+  }, [isOnline]);
 
   // Foreground broadcaster runs only when the background service isn't handling
   // it — i.e. web, Expo Go, or when the "Always" permission was denied.
-  const { status, lastError } = useRiderLocationBroadcast(online && isApproved && !backgroundActive);
+  const bgActive = isOnline && backgroundActive;
+  const { status, lastError } = useRiderLocationBroadcast(isOnline && !bgActive);
   const value = useMemo(() => ({ status, lastError }), [status, lastError]);
 
   return (
