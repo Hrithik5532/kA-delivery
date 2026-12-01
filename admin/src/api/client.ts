@@ -19,10 +19,15 @@ import type {
   PartnerListItem,
   PartnerApiKey,
   PartnerApiKeySecret,
+  PartnerLoginCode,
+  RiderSlots,
+  SalaryGenerateResult,
+  SalaryInvoice,
+  SalaryInvoiceUpdate,
+  SalaryList,
+  ShiftSlot,
+  ShiftSlotPayload,
   Token,
-  WithdrawalRequest,
-  WithdrawalSummary,
-  WithdrawalDetail,
 } from '@/api/types';
 
 const TOKEN_KEY = 'digimess.admin.token';
@@ -173,17 +178,38 @@ export const api = {
     request<DeliveryIssue>(`/admin/issues/${issueId}/resolve`, { method: 'POST' }),
 
   // Operations
-  withdrawalsSummary: () => request<WithdrawalSummary>('/admin/withdrawals/summary'),
-  withdrawal: (id: number) => request<WithdrawalDetail>(`/admin/withdrawals/${id}`),
-  withdrawals: (params: { status?: string; q?: string } = {}) =>
-    request<Page<WithdrawalRequest>>(`/admin/withdrawals${qs({ ...params, limit: 200 })}`),
-  approveWithdrawal: (id: number) => request<WithdrawalRequest>(`/admin/withdrawals/${id}/approve`, { method: 'POST' }),
-  rejectWithdrawal: (id: number, reason: string) =>
-    request<WithdrawalRequest>(`/admin/withdrawals/${id}/reject`, { method: 'POST', body: { reason } }),
-  bulkApproveWithdrawals: (ids: number[]) =>
-    request<{ count: number }>('/admin/withdrawals/bulk-approve', { method: 'POST', body: { ids } }),
+  // Salary invoices
+  salaryInvoices: (params: { period?: string; status?: string } = {}) =>
+    request<SalaryList>(`/admin/salary/invoices${qs(params)}`),
+  salaryInvoice: (id: number) => request<SalaryInvoice>(`/admin/salary/invoices/${id}`),
+  generateSalary: (period: string, riderId?: number) =>
+    request<SalaryGenerateResult>('/admin/salary/invoices/generate', { method: 'POST', body: { period, rider_id: riderId } }),
+  updateSalaryInvoice: (id: number, body: SalaryInvoiceUpdate) =>
+    request<SalaryInvoice>(`/admin/salary/invoices/${id}`, { method: 'PATCH', body }),
+  approveSalaryInvoice: (id: number) =>
+    request<SalaryInvoice>(`/admin/salary/invoices/${id}/approve`, { method: 'POST' }),
+  paySalaryInvoice: (id: number, payment_reference: string) =>
+    request<SalaryInvoice>(`/admin/salary/invoices/${id}/paid`, { method: 'POST', body: { payment_reference } }),
+  cancelSalaryInvoice: (id: number, reason: string) =>
+    request<SalaryInvoice>(`/admin/salary/invoices/${id}/cancel`, { method: 'POST', body: { reason } }),
+  deleteSalaryInvoice: (id: number) =>
+    request<void>(`/admin/salary/invoices/${id}`, { method: 'DELETE' }),
 
   activeDeliveries: () => request<ActiveDelivery[]>('/admin/deliveries/active'),
+
+  // Shift slots
+  shiftSlots: () => request<ShiftSlot[]>('/admin/shift-slots'),
+  createShiftSlot: (body: ShiftSlotPayload) =>
+    request<ShiftSlot>('/admin/shift-slots', { method: 'POST', body }),
+  updateShiftSlot: (id: number, body: ShiftSlotPayload) =>
+    request<ShiftSlot>(`/admin/shift-slots/${id}`, { method: 'PATCH', body }),
+  deleteShiftSlot: (id: number) =>
+    request<void>(`/admin/shift-slots/${id}`, { method: 'DELETE' }),
+  partnerLoginCode: (riderId: number) =>
+    request<PartnerLoginCode>(`/admin/partners/${riderId}/login-code`, { method: 'POST' }),
+  partnerSlots: (riderId: number) => request<RiderSlots>(`/admin/partners/${riderId}/slots`),
+  setPartnerSlots: (riderId: number, slotIds: number[]) =>
+    request<RiderSlots>(`/admin/partners/${riderId}/slots`, { method: 'PUT', body: { slot_ids: slotIds } }),
 
   // Partner API keys (super admin)
   apiKeys: () => request<PartnerApiKey[]>('/admin/api-keys'),

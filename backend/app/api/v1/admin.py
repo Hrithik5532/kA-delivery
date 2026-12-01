@@ -18,7 +18,7 @@ from app.models.rider_document import RiderDocument
 from app.models.user import RiderProfile, User
 from app.models.delivery import Delivery, DeliveryBatch
 from app.models.delivery_issue import DeliveryIssue
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from app.models.enums import (
     ACTIVE_ORDER_STATUSES,
@@ -26,15 +26,14 @@ from app.models.enums import (
     DeliveryIssueStatus,
     DeliveryStatus,
     OrderStatus,
-    PayoutStatus,
 )
 from app.models.mess import Mess
 from app.models.order import Order
 from app.schemas.maps import PlaceAutocompleteIn, PlaceDetailsOut, PlaceSuggestionOut
 from app.schemas.admin import (
+    PartnerLoginCodeOut,
     FleetLeaderOut,
     ActiveDeliveryOut,
-    AdminDeliveryRow,
     AssignOrderRequest,
     AuditEventOut,
     CandidateRiderOut,
@@ -52,10 +51,6 @@ from app.schemas.admin import (
     PartnerListItem,
     ReasonRequest,
     RiderMarkerOut,
-    WithdrawalRequestOut,
-    WithdrawalSummaryOut,
-    WithdrawalDetailOut,
-    BulkWithdrawalApproveRequest,
 )
 from app.schemas.partner import DeliveryIssueOut, RiderDocumentOut
 from app.services import (
@@ -64,11 +59,9 @@ from app.services import (
     maps_service,
     order_admin_service,
     presence_service,
-    wallet_service,
     document_service,
     tracking_service,
     verification_service,
-    withdrawal_admin_service,
     partner_admin_service,
 )
 
@@ -81,6 +74,8 @@ _ops = require_admin_permission(AdminRole.operations)
 _any_admin = require_admin_permission(
     AdminRole.partner_verification, AdminRole.operations, AdminRole.support
 )
+# Changing a partner's account (profile/bank, suspend) — not the support tier.
+_partner_write = require_admin_permission(AdminRole.partner_verification, AdminRole.operations)
 
 
 # --- Partner verification -------------------------------------------------
@@ -380,20 +375,6 @@ def _partner_list_item(db: Session, profile: RiderProfile) -> PartnerListItem:
             Delivery.status == DeliveryStatus.delivered,
         )
     ).scalar_one()
-    week_start = datetime.now(timezone.utc) - timedelta(days=7)
-    week_earnings = db.execute(
-        select(func.coalesce(func.sum(Delivery.earning_cents), 0)).where(
-            Delivery.rider_id == profile.user_id,
-            Delivery.status == DeliveryStatus.delivered,
-            Delivery.delivered_at >= week_start,
-        )
-    ).scalar_one()
-    payout_pending = db.execute(
-        select(func.count(Delivery.id)).where(
-            Delivery.rider_id == profile.user_id,
-            Delivery.payout_status == PayoutStatus.pending,
-        )
-    ).scalar_one() > 0
     active_order = db.execute(
         select(Order.id)
         .join(Delivery, Delivery.order_id == Order.id)
@@ -404,7 +385,6 @@ def _partner_list_item(db: Session, profile: RiderProfile) -> PartnerListItem:
         .order_by(Order.id.desc())
         .limit(1)
     ).scalar_one_or_none()
-    wallet = wallet_service.build_wallet(db, profile.user_id)
     latest = location_service.latest_location(db, profile.user_id)
     return PartnerListItem(
         rider_id=profile.user_id,
@@ -423,9 +403,7 @@ def _partner_list_item(db: Session, profile: RiderProfile) -> PartnerListItem:
         vehicle_model=profile.vehicle_model or profile.vehicle_type.title(),
         vehicle_number=profile.vehicle_number,
         operating_hub=profile.operating_hub,
-        wallet_balance_cents=int(wallet["available_balance_cents"]),
-        week_earnings_cents=int(week_earnings or 0),
-        payout_pending=bool(payout_pending),
+        monthly_salary_cents=profile.monthly_salary_cents,
         active_order_id=active_order,
         last_lat=profile.last_lat,
         last_lng=profile.last_lng,
@@ -502,7 +480,7 @@ def partner_detail(
 
 @router.patch("/partners/{rider_id}", response_model=PartnerDetail)
 def update_partner_profile(
-    rider_id: int, data: PartnerUpdateRequest, admin: User = Depends(_any_admin), db: Session = Depends(get_db),
+    rider_id: int, data: PartnerUpdateRequest, admin: User = Depends(_partner_write), db: Session = Depends(get_db),
 ) -> PartnerDetail:
     partner_admin_service.update_partner(db, rider_id, admin.id, data.model_dump(exclude_unset=True))
     return partner_detail(rider_id, admin, db)
@@ -516,9 +494,43 @@ def add_partner_note(
     return partner_detail(rider_id, admin, db)
 
 
+@router.post("/partners/{rider_id}/login-code", response_model=PartnerLoginCodeOut)
+def create_partner_login_code(
+    rider_id: int, admin: User = Depends(_partner_write), db: Session = Depends(get_db),
+) -> PartnerLoginCodeOut:
+    """Generate a one-time app login code for a partner (no SMS gateway yet).
+
+    Ops read it out / send it on WhatsApp; the partner enters their phone and
+    this code on the app's OTP screen. The code itself is never audited.
+    """
+    from app.config import settings
+    from app.services.auth_service import AuthError, issue_admin_login_code
+
+    user = db.get(User, rider_id)
+    if user is None or user.rider_profile is None:
+        raise HTTPException(status_code=404, detail="Partner not found")
+    if not user.is_active:
+        raise HTTPException(status_code=409, detail="Partner is suspended; reactivate them first")
+    try:
+        code, expires_at = issue_admin_login_code(db, user)
+    except AuthError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    audit_service.record(
+        db, actor_user_id=admin.id, action="partner_login_code_issued",
+        target_type="partner", target_id=rider_id,
+    )
+    db.commit()
+    return PartnerLoginCodeOut(
+        code=code,
+        phone=user.phone or "",
+        expires_at=expires_at,
+        valid_minutes=settings.admin_login_code_expiry_minutes,
+    )
+
+
 @router.post("/partners/{rider_id}/suspend", response_model=PartnerDetail)
 def suspend_partner(
-    rider_id: int, data: ReasonRequest, admin: User = Depends(_any_admin),
+    rider_id: int, data: ReasonRequest, admin: User = Depends(_partner_write),
     db: Session = Depends(get_db),
 ) -> PartnerDetail:
     user = db.get(User, rider_id)
@@ -528,9 +540,13 @@ def suspend_partner(
     user.suspended_reason = data.reason.strip()
     if user.rider_profile:
         user.rider_profile.is_online = False
+    # Hand back anything not yet picked up so customers are not left waiting
+    # on a partner who can no longer log in.
+    released = partner_admin_service.release_unpicked_work(db, rider_id)
     audit_service.record(
         db, actor_user_id=admin.id, action="partner_suspended",
         target_type="partner", target_id=rider_id, reason=data.reason.strip(),
+        detail=f"released_orders={released}" if released else None,
     )
     db.commit()
     return partner_detail(rider_id, admin, db)
@@ -538,7 +554,7 @@ def suspend_partner(
 
 @router.post("/partners/{rider_id}/reactivate", response_model=PartnerDetail)
 def reactivate_partner(
-    rider_id: int, data: ReasonRequest, admin: User = Depends(_any_admin),
+    rider_id: int, data: ReasonRequest, admin: User = Depends(_partner_write),
     db: Session = Depends(get_db),
 ) -> PartnerDetail:
     user = db.get(User, rider_id)
@@ -658,7 +674,13 @@ def assign_order(
         if not data.provider:
             raise HTTPException(status_code=400, detail="provider is required")
         order = order_admin_service.assign_external(
-            db, order, admin, data.provider, data.reference, data.note
+            db,
+            order,
+            admin,
+            data.provider,
+            data.reference,
+            data.note,
+            rider=data.model_dump(include=set(order_admin_service.EXTERNAL_RIDER_FIELDS)),
         )
     return _order_detail_out(db, order)
 
@@ -813,42 +835,3 @@ def order_tracking(
         raise HTTPException(status_code=403, detail="Not authorized")
     return tracking_service.build_snapshot(db, order)
 
-# --- Withdrawal requests --------------------------------------------------
-
-@router.get("/withdrawals/summary", response_model=WithdrawalSummaryOut)
-def withdrawals_summary(_: User = Depends(_any_admin), db: Session = Depends(get_db)) -> WithdrawalSummaryOut:
-    return WithdrawalSummaryOut.model_validate(withdrawal_admin_service.summary(db))
-
-
-@router.get("/withdrawals", response_model=Page[WithdrawalRequestOut])
-def list_withdrawals(
-    status: str | None = Query(default=None, description="all|pending_review|approved|rejected"),
-    q: str | None = None,
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
-    _: User = Depends(_any_admin),
-    db: Session = Depends(get_db),
-) -> Page[WithdrawalRequestOut]:
-    items, total = withdrawal_admin_service.list_requests(db, status=status, q=q, limit=limit, offset=offset)
-    return Page(items=[WithdrawalRequestOut.model_validate(i) for i in items], total=total, limit=limit, offset=offset)
-
-
-
-
-@router.get("/withdrawals/{txn_id}", response_model=WithdrawalDetailOut)
-def withdrawal_detail(txn_id: int, _: User = Depends(_any_admin), db: Session = Depends(get_db)) -> WithdrawalDetailOut:
-    return WithdrawalDetailOut.model_validate(withdrawal_admin_service.get_detail(db, txn_id))
-
-@router.post("/withdrawals/{txn_id}/approve", response_model=WithdrawalRequestOut)
-def approve_withdrawal(txn_id: int, admin: User = Depends(_any_admin), db: Session = Depends(get_db)) -> WithdrawalRequestOut:
-    return WithdrawalRequestOut.model_validate(withdrawal_admin_service.approve(db, txn_id, admin.id))
-
-
-@router.post("/withdrawals/{txn_id}/reject", response_model=WithdrawalRequestOut)
-def reject_withdrawal(txn_id: int, data: ReasonRequest, admin: User = Depends(_any_admin), db: Session = Depends(get_db)) -> WithdrawalRequestOut:
-    return WithdrawalRequestOut.model_validate(withdrawal_admin_service.reject(db, txn_id, admin.id, data.reason))
-
-
-@router.post("/withdrawals/bulk-approve")
-def bulk_approve_withdrawals(data: BulkWithdrawalApproveRequest, admin: User = Depends(_any_admin), db: Session = Depends(get_db)):
-    return withdrawal_admin_service.bulk_approve(db, data.ids, admin.id)

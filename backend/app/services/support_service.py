@@ -9,7 +9,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.base import utcnow
 from app.models.support_faq import SupportFaq
 from app.models.support_ticket import SupportTicket
 from app.models.user import User

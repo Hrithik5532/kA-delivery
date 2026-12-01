@@ -13,7 +13,8 @@
         "EXPO_PUBLIC_MAP_PROVIDER": "google",
         "EXPO_PUBLIC_LOCATION_INTERVAL_MS": "5000",
         "EXPO_PUBLIC_LOCATION_DISTANCE_M": "30"
-      }
+      },
+      "environment": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -26,7 +27,8 @@
         "EXPO_PUBLIC_MAP_PROVIDER": "google",
         "EXPO_PUBLIC_LOCATION_INTERVAL_MS": "5000",
         "EXPO_PUBLIC_LOCATION_DISTANCE_M": "30"
-      }
+      },
+      "environment": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -36,7 +38,8 @@
         "EXPO_PUBLIC_MAP_PROVIDER": "google",
         "EXPO_PUBLIC_LOCATION_INTERVAL_MS": "5000",
         "EXPO_PUBLIC_LOCATION_DISTANCE_M": "30"
-      }
+      },
+      "environment": "production"
     }
   },
   "submit": {

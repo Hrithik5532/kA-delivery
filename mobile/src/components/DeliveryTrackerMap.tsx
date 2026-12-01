@@ -22,7 +22,7 @@ const PIN_COLORS: Record<TrackerMarkerKind, string> = {
   dropoff: '#10B981',
 };
 
-export const TRACKER_LEGEND: Array<{ kind: TrackerMarkerKind; label: string }> = [
+export const TRACKER_LEGEND: { kind: TrackerMarkerKind; label: string }[] = [
   { kind: 'rider', label: 'You' },
   { kind: 'mess', label: 'Pickup' },
   { kind: 'dropoff', label: 'Drop-off' },

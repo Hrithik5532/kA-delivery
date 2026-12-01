@@ -14,7 +14,7 @@ declare const google: {
     LatLngBounds: new () => { extend: (point: { lat: number; lng: number }) => void };
     Polyline: new (opts?: Record<string, unknown>) => {
       setMap: (map: unknown | null) => void;
-      setPath: (path: Array<{ lat: number; lng: number }>) => void;
+      setPath: (path: { lat: number; lng: number }[]) => void;
     };
     Marker: new (opts?: Record<string, unknown>) => { setMap: (map: unknown | null) => void };
     SymbolPath: { CIRCLE: unknown };
@@ -77,7 +77,7 @@ function InteractiveGoogleMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<InstanceType<typeof google.maps.Map> | null>(null);
   const polylineRef = useRef<InstanceType<typeof google.maps.Polyline> | null>(null);
-  const markerRefs = useRef<Array<InstanceType<typeof google.maps.Marker>>>([]);
+  const markerRefs = useRef<InstanceType<typeof google.maps.Marker>[]>([]);
   const { ready, error } = useGoogleMapsScript(apiKey);
 
   const points = useMemo(() => {
@@ -165,10 +165,7 @@ function InteractiveGoogleMap({
     );
   }
 
-  return createElement('div', {
-    ref: containerRef,
-    style: { width: '100%', height: '100%' },
-  });
+  return <div ref={containerRef} style={{ width: '100%', height: '100%' }} />;
 }
 
 export function GoogleDeliveryMap({
