@@ -6,16 +6,37 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://delivery-api.khanaanywhere.com",
+        "EXPO_PUBLIC_WS_URL": "wss://delivery-api.khanaanywhere.com",
+        "EXPO_PUBLIC_MAP_PROVIDER": "google",
+        "EXPO_PUBLIC_LOCATION_INTERVAL_MS": "5000"
+      },
+      "environment": "development"
     },
     "preview": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
-      }
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://delivery-api.khanaanywhere.com",
+        "EXPO_PUBLIC_WS_URL": "wss://delivery-api.khanaanywhere.com",
+        "EXPO_PUBLIC_MAP_PROVIDER": "google",
+        "EXPO_PUBLIC_LOCATION_INTERVAL_MS": "5000"
+      },
+      "environment": "preview"
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://delivery-api.khanaanywhere.com",
+        "EXPO_PUBLIC_WS_URL": "wss://delivery-api.khanaanywhere.com",
+        "EXPO_PUBLIC_MAP_PROVIDER": "google",
+        "EXPO_PUBLIC_LOCATION_INTERVAL_MS": "5000"
+      },
+      "environment": "production"
     }
   },
   "submit": {

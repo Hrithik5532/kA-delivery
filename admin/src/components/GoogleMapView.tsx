@@ -52,8 +52,13 @@ export function GoogleMapView({
       map.fitBounds(bounds, 48);
       return;
     }
-    if (center) {
-      map.panTo({ lat: center[0], lng: center[1] });
+    // Single point (e.g. pickup known but no drop-off coords): centering alone
+    // leaves the map at the wide regional default zoom, so the lone pin is a
+    // speck. Pan to it AND zoom in to a street-level view.
+    const single = fitPoints?.[0] ?? center;
+    if (single) {
+      map.panTo({ lat: single[0], lng: single[1] });
+      map.setZoom(15);
     }
   };
 
@@ -70,7 +75,7 @@ export function GoogleMapView({
   if (loadError) {
     return (
       <div className="dm-map dm-map-fallback" style={{ height }}>
-        <p>Google Maps failed to load.</p><p className="dm-map-error-detail">{loadError.message}</p><p className="dm-map-error-detail">Enable Maps JavaScript API on GCP project Khana-any-where-user and allow this site in the API key HTTP referrers.</p>
+        <p>Google Maps failed to load.</p><p className="dm-map-error-detail">{loadError.message}</p><p className="dm-map-error-detail">Enable the Maps JavaScript API for this key and allow this site in the key's HTTP referrers.</p>
       </div>
     );
   }

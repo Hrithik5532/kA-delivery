@@ -25,6 +25,7 @@ import { FlowScreenHeader } from '@/components/ui/FlowScreenHeader';
 import { Text } from '@/components/ui/Text';
 import { config } from '@/config';
 import { useDirectionsRoute } from '@/hooks/useDirectionsRoute';
+import { openDirections } from '@/lib/navigation';
 import { useTabBarHeight } from '@/hooks/useTabBarStyle';
 import { colors, radius, spacing } from '@/theme';
 
@@ -77,13 +78,8 @@ export default function OrderPickup() {
     return { lat: detail.rider_lat, lng: detail.rider_lng };
   }, [detail]);
 
-  const routeOrigin = useMemo(() => {
-    if (riderPoint) return riderPoint;
-    if (!messPoint) return null;
-    return { lat: messPoint.lat - 0.012, lng: messPoint.lng - 0.008 };
-  }, [messPoint, riderPoint]);
-
-  const { route } = useDirectionsRoute(routeOrigin, messPoint);
+  // Google route from the partner's real position (none until GPS is known).
+  const { route, distanceKm: gDistanceKm, durationMinutes: gMinutes } = useDirectionsRoute(riderPoint, messPoint);
 
   const markers: TrackerMarker[] = useMemo(() => {
     if (!detail || !messPoint) return [];
@@ -142,7 +138,6 @@ export default function OrderPickup() {
           ...d.tracking,
           track_status: 'arrived',
           track_status_label: 'ARRIVED',
-          progress_pct: 100,
         },
       } : d);
       feedback.success('Arrival recorded at merchant.', 'Arrived at pickup');
@@ -178,9 +173,13 @@ export default function OrderPickup() {
     setConfirmOpen(true);
   };
 
-  const openMaps = () => {
-    if (!messPoint) return;
-    void Linking.openURL(`https://maps.google.com/?q=${messPoint.lat},${messPoint.lng}`);
+  const openMaps = async () => {
+    if (!messPoint) {
+      feedback.info('Pickup location is not available yet.', 'Unavailable');
+      return;
+    }
+    const opened = await openDirections(messPoint);
+    if (!opened) feedback.error('Could not open Google Maps for navigation.');
   };
 
   const callMerchant = () => {
@@ -203,8 +202,16 @@ export default function OrderPickup() {
 
   const tracking = detail.tracking;
   const merchant = detail.merchant;
-  const onTrack = tracking.track_status === 'on_track';
   const arrived = detail.arrived_at_pickup;
+  const onTrack = arrived || tracking.track_status === 'en_route';
+  // Prefer Google's road distance/ETA; fall back to the server's GPS estimate.
+  const etaMinutes = gMinutes ?? tracking.eta_minutes;
+  const distanceKm = gDistanceKm ?? tracking.distance_km;
+  const etaText = arrived
+    ? 'Arrived at pickup'
+    : etaMinutes != null
+      ? `${etaMinutes} mins${distanceKm != null ? ` (${distanceKm.toFixed(1)} km)` : ''}`
+      : 'Waiting for your GPS location';
 
   return (
     <View style={styles.screen}>
@@ -220,20 +227,12 @@ export default function OrderPickup() {
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="caption" style={styles.etaLabel}>PICKUP ETA</Text>
-              <Text variant="label">
-                {tracking.eta_minutes} mins{' '}
-                <Text variant="bodySmall" style={{ color: colors.textMuted }}>
-                  ({tracking.distance_km.toFixed(1)} km)
-                </Text>
-              </Text>
+              <Text variant="label">{etaText}</Text>
             </View>
             <View style={[styles.trackBadge, onTrack ? styles.trackOn : styles.trackOther]}>
               <View style={[styles.trackDot, { backgroundColor: onTrack ? colors.secondary : colors.warning }]} />
               <Text variant="caption" style={styles.trackText}>{tracking.track_status_label}</Text>
             </View>
-          </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${tracking.progress_pct}%` }]} />
           </View>
         </PartnerCard>
 
@@ -252,13 +251,9 @@ export default function OrderPickup() {
           <ActiveDeliveryMap
             markers={markers}
             route={route}
-            etaLabel={`PICKUP ETA ${tracking.eta_minutes} mins`}
-            routeLabel={tracking.route_label}
+            etaLabel={etaMinutes != null ? `PICKUP ETA ${etaMinutes} mins` : 'PICKUP'}
+            routeLabel={distanceKm != null ? `${distanceKm.toFixed(1)} km` : ''}
           />
-          <View style={styles.routeBanner}>
-            <Ionicons name="navigate" size={14} color={colors.secondary} />
-            <Text variant="caption" style={styles.routeBannerText}>{tracking.route_label}</Text>
-          </View>
           <Pressable style={styles.openMapBtn} onPress={openMaps}>
             <Text variant="caption" style={styles.openMapText}>Open Map</Text>
             <Ionicons name="open-outline" size={14} color={colors.primary} />
@@ -368,10 +363,6 @@ export default function OrderPickup() {
             loading={busy}
           />
         )}
-        <View style={styles.gpsNote}>
-          <Ionicons name="navigate-outline" size={12} color={colors.textMuted} />
-          <Text variant="caption" style={styles.gpsText}>{detail.gps_validation_note}</Text>
-        </View>
       </View>
     </View>
   );
