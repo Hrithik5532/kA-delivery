@@ -68,7 +68,7 @@ def _straight_line(
     return pts
 
 
-def compute_directions(
+async def compute_directions(
     origin_lat: float,
     origin_lng: float,
     dest_lat: float,
@@ -100,8 +100,8 @@ def compute_directions(
     }
 
     try:
-        with httpx.Client(timeout=12.0) as client:
-            resp = client.post(ROUTES_URL, json=body, headers=headers)
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            resp = await client.post(ROUTES_URL, json=body, headers=headers)
         if resp.status_code != 200:
             logger.warning("Google Routes API %s: %s", resp.status_code, resp.text[:300])
             raise RuntimeError("routes api error")
@@ -145,7 +145,7 @@ def _places_api_key() -> str:
     return settings.google_maps_api_key.strip()
 
 
-def search_places(query: str) -> list[dict[str, str | None]]:
+async def search_places(query: str) -> list[dict[str, str | None]]:
     api_key = _places_api_key()
     if not api_key:
         return []
@@ -161,8 +161,8 @@ def search_places(query: str) -> list[dict[str, str | None]]:
     }
 
     try:
-        with httpx.Client(timeout=10.0) as client:
-            resp = client.post(PLACES_AUTOCOMPLETE_URL, json=body, headers=headers)
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(PLACES_AUTOCOMPLETE_URL, json=body, headers=headers)
         if resp.status_code != 200:
             logger.warning("Places autocomplete %s: %s", resp.status_code, resp.text[:300])
             raise RuntimeError(f"Places autocomplete failed ({resp.status_code})")
@@ -186,7 +186,7 @@ def search_places(query: str) -> list[dict[str, str | None]]:
     return out
 
 
-def get_place_details(place_id: str) -> dict[str, float | str] | None:
+async def get_place_details(place_id: str) -> dict[str, float | str] | None:
     api_key = _places_api_key()
     if not api_key or not place_id.strip():
         return None
@@ -198,8 +198,8 @@ def get_place_details(place_id: str) -> dict[str, float | str] | None:
     }
 
     try:
-        with httpx.Client(timeout=10.0) as client:
-            resp = client.get(url, headers=headers)
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(url, headers=headers)
         if resp.status_code != 200:
             logger.warning("Places details %s: %s", resp.status_code, resp.text[:300])
             return None
@@ -220,3 +220,40 @@ def get_place_details(place_id: str) -> dict[str, float | str] | None:
         "label": (place.get("displayName") or {}).get("text") or "Selected place",
         "address": place.get("formattedAddress") or "",
     }
+
+
+GEOCODE_URL = "https://maps.googleapis.com/maps/api/geocode/json"
+
+
+def geocode_address(address: str, near: tuple[float, float] | None = None, max_km: float = 50.0) -> tuple[float, float] | None:
+    """Google Geocoding for a drop-off address that arrived without coordinates.
+
+    Biased to India and to a ~20 km box around ``near`` (the kitchen); a result
+    farther than ``max_km`` from it is rejected as a wrong match.
+    """
+    api_key = settings.google_maps_api_key.strip()
+    text = (address or "").strip()
+    if not api_key or not text:
+        return None
+    params = {"address": text, "key": api_key, "region": "in", "components": "country:IN"}
+    if near is not None:
+        lat, lng = near
+        params["bounds"] = f"{lat - 0.2},{lng - 0.2}|{lat + 0.2},{lng + 0.2}"
+    try:
+        resp = httpx.get(GEOCODE_URL, params=params, timeout=8.0)
+        data = resp.json()
+    except Exception:
+        logger.exception("Geocoding request failed")
+        return None
+    if data.get("status") != "OK" or not data.get("results"):
+        logger.warning("Geocoding %s for %r: %s", data.get("status"), text[:80], data.get("error_message", ""))
+        return None
+    loc = data["results"][0]["geometry"]["location"]
+    point = (float(loc["lat"]), float(loc["lng"]))
+    if near is not None:
+        from app.services.eta_service import haversine_km
+
+        if haversine_km(near[0], near[1], point[0], point[1]) > max_km:
+            logger.warning("Geocoded %r is >%s km from the kitchen; ignoring", text[:80], max_km)
+            return None
+    return point

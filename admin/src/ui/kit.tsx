@@ -94,16 +94,26 @@ export function ReasonModal({
   title,
   confirmLabel,
   requireReason,
+  description,
+  danger,
+  confirmPhrase,
   onConfirm,
   onClose,
 }: {
   title: string;
   confirmLabel: string;
   requireReason?: boolean;
+  /** Explains the consequences, shown above the reason field. */
+  description?: string;
+  /** Red confirm button for destructive actions. */
+  danger?: boolean;
+  /** When set, the admin must type this exactly to enable the button. */
+  confirmPhrase?: string;
   onConfirm: (reason: string) => Promise<void> | void;
   onClose: () => void;
 }) {
   const [reason, setReason] = useState('');
+  const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const submit = async () => {
@@ -121,6 +131,7 @@ export function ReasonModal({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h3>{title}</h3>
+        {description && <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>{description}</p>}
         {err && <div className="card" style={{ background: '#fee2e2', marginBottom: 12 }}>{err}</div>}
         {(requireReason ?? true) && (
           <div className="field">
@@ -128,14 +139,24 @@ export function ReasonModal({
             <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
         )}
+        {confirmPhrase && (
+          <div className="field">
+            <label>Type <strong>{confirmPhrase}</strong> to confirm</label>
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          </div>
+        )}
         <div className="row" style={{ marginTop: 8 }}>
           <button className="btn secondary" onClick={onClose} disabled={busy}>
             Cancel
           </button>
           <button
-            className="btn"
+            className={danger ? 'btn danger' : 'btn'}
             onClick={submit}
-            disabled={busy || ((requireReason ?? true) && !reason.trim())}
+            disabled={
+              busy ||
+              ((requireReason ?? true) && reason.trim().length < 3) ||
+              (!!confirmPhrase && typed.trim() !== confirmPhrase)
+            }
           >
             {busy ? 'Working…' : confirmLabel}
           </button>

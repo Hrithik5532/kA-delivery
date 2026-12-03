@@ -73,24 +73,13 @@ export function IconEarnings(props: IconProps) {
   );
 }
 
-export function IconWithdrawals(props: IconProps) {
+export function IconSalary(props: IconProps) {
   return (
     <Base {...props}>
-      <path d="M12 3v12" />
-      <path d="M8 11l4 4 4-4" />
-      <path d="M4 17h16" />
-    </Base>
-  );
-}
-
-export function IconTestOrders(props: IconProps) {
-  return (
-    <Base {...props}>
-      <path d="M10 2v4" />
-      <path d="M14 2v4" />
-      <rect x="5" y="6" width="14" height="14" rx="2" />
-      <path d="M9 12h6" />
-      <path d="M12 9v6" />
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 9v.01" />
+      <path d="M18 15v.01" />
     </Base>
   );
 }
@@ -103,6 +92,15 @@ export function IconReports(props: IconProps) {
       <path d="M8 15v-4" />
       <path d="M12 15V9" />
       <path d="M16 15v-2" />
+    </Base>
+  );
+}
+
+export function IconShifts(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
     </Base>
   );
 }
